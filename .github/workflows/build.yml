@@ -11,12 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Ищет проект сам — работает, даже если он лежит во вложенной папке
+      # Если проект загружен одним zip-файлом — распаковать его
+      - name: Распаковать zip
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)" ]; then
+            z=$(find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | head -n1)
+            if [ -n "$z" ]; then
+              mkdir -p _project
+              unzip -q -o "$z" -d _project
+              echo "Распакован: $z"
+            fi
+          fi
+
       - name: Найти папку проекта
         id: find
         run: |
           f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
-          if [ -z "$f" ]; then echo "settings.gradle.kts не найден в репозитории"; exit 1; fi
+          if [ -z "$f" ]; then echo "settings.gradle.kts не найден: загрузите AppJudge.zip в репозиторий"; exit 1; fi
           d=$(dirname "$f")
           echo "Проект: $d"
           echo "dir=$d" >> "$GITHUB_OUTPUT"
