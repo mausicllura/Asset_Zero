@@ -1,0 +1,42 @@
+name: Build APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Ищет проект сам — работает, даже если он лежит во вложенной папке
+      - name: Найти папку проекта
+        id: find
+        run: |
+          f=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
+          if [ -z "$f" ]; then echo "settings.gradle.kts не найден в репозитории"; exit 1; fi
+          d=$(dirname "$f")
+          echo "Проект: $d"
+          echo "dir=$d" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Тесты и сборка debug APK
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppJudge-debug-apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
